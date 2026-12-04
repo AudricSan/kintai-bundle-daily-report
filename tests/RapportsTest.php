@@ -378,11 +378,11 @@ final class RapportsTest extends TestCase
     {
         $id = Rapports::creer(2, 1, $this->donnees(), $this->maintenant);
         Rapports::soumettre(1, $id);
-        $this->notificateur->envois = [];
+        $this->notificateur->oublier();
 
         Rapports::renvoyer(1, $id, 'À revoir');
         Rapports::soumettre(1, $id);
-        $this->notificateur->envois = [];
+        $this->notificateur->oublier();
         Rapports::valider(1, $id);
 
         $this->assertCount(1, $this->notificateur->envois);

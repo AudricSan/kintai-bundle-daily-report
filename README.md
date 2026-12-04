@@ -57,3 +57,13 @@ permet un menu conditionné par « l'une de ces permissions ».
 ## Tests
 
 `../kintai-app/vendor/bin/phpunit` depuis ce dossier (`KINTAI_APP_PATH` pour un autre emplacement du noyau).
+
+## Analyse statique
+
+PHPStan niveau 6, sans baseline (`phpstan.neon`), avec le binaire et larastan de l'application hôte. Depuis la racine du bundle :
+
+```
+KINTAI_APP_PATH=D:/audri/Xamp/htdocs/kintai-app ../kintai-app/vendor/bin/phpstan analyse -c phpstan.neon --no-progress --memory-limit=1G
+```
+
+Toute erreur doit être corrigée : ni baseline ni `@phpstan-ignore`.

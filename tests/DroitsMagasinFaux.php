@@ -51,7 +51,7 @@ final class DroitsMagasinFaux implements DetenteursMagasin, DroitsMagasin
 
         sort($ids);
 
-        return array_values($ids);
+        return $ids;
     }
 
     public function peut(int $utilisateurId, string $cle, ?int $storeId = null): bool
@@ -79,6 +79,6 @@ final class DroitsMagasinFaux implements DetenteursMagasin, DroitsMagasin
 
         sort($magasins);
 
-        return array_values($magasins);
+        return $magasins;
     }
 }

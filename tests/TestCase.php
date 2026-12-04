@@ -16,13 +16,15 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Translation\FileLoader;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Factory as ValidationFactory;
+use Kintai\Contract\Droits\DroitsMagasin;
 use Kintai\Contract\Notifications\Notificateur;
 use PHPUnit\Framework\TestCase as BaseTestCase;
 
 /**
  * Mini-conteneur Illuminate : traducteur (langues du bundle), répartiteur d'événements et base SQLite en mémoire avec
- * les migrations du bundle, plus les tables du noyau que le bundle lit (`users`, `stores`, `store_user`, `role_assignments`,
- * `role_permissions`), reproduites avec leurs colonnes utiles. L'intégration complète (activation par organisation,
+ * les migrations du bundle, un faux `DroitsMagasin` lié au conteneur, plus les tables du noyau que le bundle lit (`users`,
+ * `stores`, `store_user`, et `role_assignments` / `role_permissions` pour la seule recherche des détenteurs), reproduites avec
+ * leurs colonnes utiles. L'intégration complète (activation par organisation,
  * propriétaire, noyau) est vérifiée par un test d'activation dans l'application.
  *
  * Acteurs usuels : 1 Alice, 2 Bob, 3 Carl, 4 Dora, 5 Eve ; magasins 1 et 2 (fuseau UTC par défaut).
@@ -32,6 +34,9 @@ abstract class TestCase extends BaseTestCase
     protected Capsule $capsule;
 
     protected FauxNotificateur $notificateur;
+
+    /** Faux service de droits du noyau, lié au conteneur (contrat, révision 6). */
+    protected DroitsMagasinFaux $droitsMagasin;
 
     protected function setUp(): void
     {
@@ -52,6 +57,9 @@ abstract class TestCase extends BaseTestCase
         $conteneur->instance('db.transactions', new DatabaseTransactionsManager);
         $conteneur->instance('db.schema', $this->capsule->getConnection()->getSchemaBuilder());
         $conteneur->instance('events', new Dispatcher($conteneur));
+
+        $this->droitsMagasin = new DroitsMagasinFaux;
+        $conteneur->instance(DroitsMagasin::class, $this->droitsMagasin);
 
         $this->notificateur = new FauxNotificateur;
         $conteneur->instance(Notificateur::class, $this->notificateur);
@@ -121,9 +129,14 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
-    /** Donne des permissions à l'utilisateur, sur un magasin (rôle limité) ou globalement (null). */
+    /**
+     * Donne des permissions à l'utilisateur, sur un magasin (rôle limité) ou globalement (null) : dans le faux
+     * `DroitsMagasin` (droits) et dans les tables de rôles (que lit encore `Detenteurs` pour retrouver les approbateurs).
+     */
     protected function donner(int $userId, string|array $cles, ?int $storeId): void
     {
+        $this->droitsMagasin->accorder($userId, (array) $cles, $storeId);
+
         $roleId = (int) DB::table('role_assignments')->max('id') + 1;
         DB::table('role_assignments')->insert(['user_id' => $userId, 'role_id' => $roleId, 'store_id' => $storeId]);
 

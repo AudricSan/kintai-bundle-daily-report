@@ -7,6 +7,7 @@ namespace Kintai\Bundles\DailyReport;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Kintai\Contract\Droits\DroitsMagasin;
 
 /**
  * Réglages d'un magasin (table `daily_report_reglages`, le bundle ne pouvant pas ajouter de colonne à `stores`) :
@@ -58,7 +59,7 @@ final class Reglages
      */
     public static function enregistrer(int $acteurId, int $storeId, array $donnees): void
     {
-        if (! Droits::peut($acteurId, 'daily_report.update', $storeId) || ! DB::table('stores')->where('id', $storeId)->whereNull('deleted_at')->exists()) {
+        if (! app(DroitsMagasin::class)->peut($acteurId, 'daily_report.update', $storeId) || ! DB::table('stores')->where('id', $storeId)->whereNull('deleted_at')->exists()) {
             throw new AuthorizationException(__('daily_report.error_forbidden'));
         }
 

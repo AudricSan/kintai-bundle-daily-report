@@ -1,6 +1,6 @@
 # kintai-bundle-daily-report
 
-Bundle officiel **rapports journaliers** (日報) de Kintai (slug `daily-report`, contrat révision 4) : un rapport par magasin et
+Bundle officiel **rapports journaliers** (日報) de Kintai (slug `daily-report`, contrat révision 6) : un rapport par magasin et
 par jour (ventes, clients, coût du personnel, pertes, notes), cycle brouillon, soumis, validé, et ventes fournies au noyau.
 
 ## Fonctionnement
@@ -43,7 +43,8 @@ permet un menu conditionné par « l'une de ces permissions ».
 
 ## Limites connues et non porté
 
-- Droits par magasin lus dans `role_assignments` / `role_permissions` du noyau (même sémantique) : couplage au schéma des rôles.
+- Droits par magasin calculés par le service `DroitsMagasin` du contrat (révision 6). Seule la recherche des approbateurs à notifier lit
+  encore `role_assignments` / `role_permissions` du noyau (`Detenteurs`) : le contrat n'a pas de recherche inverse « qui peut ? ».
 - Non porté de l'ancien bundle : API REST (7 routes), PDF (aperçu, téléchargement), envoi par e-mail et destinataires, envoi
   automatique à la validation, colonnes d'aperçu, rappel et heure « sans rapport » (lignes « Aucun rapport » dans la liste), modes
   cumulatifs (`cumulative_input`, `cumulative_system`), aperçu des shifts du lendemain, vues « par jour » et « par magasin »,

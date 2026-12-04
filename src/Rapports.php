@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Kintai\Contract\Droits\DroitsMagasin;
 use Kintai\Contract\Notifications\Notificateur;
 use stdClass;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -19,7 +20,7 @@ use Throwable;
 /**
  * Rapports journaliers (table `daily_report_rapports`) : un rapport par magasin et par jour, cycle propre au bundle
  * `draft` -> `submitted` -> `validated`, avec retour `submitted` -> `draft` motivé. Les droits sont évalués par magasin
- * (`Droits`) ; le contrôleur ne décide rien. Refus : 404 identique pour un rapport inconnu ou hors périmètre (aucune
+ * (service `DroitsMagasin` du contrat) ; le contrôleur ne décide rien. Refus : 404 identique pour un rapport inconnu ou hors périmètre (aucune
  * fuite), 403 si le rapport est lisible mais l'action interdite, 422 pour une règle d'état ou de saisie.
  * Les tables du noyau (`stores`, `users`) sont lues par requêtes, jamais écrites.
  */
@@ -81,8 +82,8 @@ final class Rapports
             ->leftJoin('users as u', 'u.id', '=', 'r.author_id')
             ->whereNull('s.deleted_at');
 
-        if (! Droits::global($acteurId, 'daily_report.view')) {
-            $visibles = Droits::magasins($acteurId, 'daily_report.view');
+        $visibles = self::droits()->magasinsPour($acteurId, 'daily_report.view');
+        if ($visibles !== null) {
             $requete->where(fn ($q) => $q->whereIn('r.store_id', $visibles)->orWhere('r.author_id', $acteurId));
         }
 
@@ -152,14 +153,14 @@ final class Rapports
     {
         $statut = (string) $rapport->status;
         $magasin = (int) $rapport->store_id;
-        $approuve = $statut === self::SOUMIS && Droits::peut($acteurId, 'daily_report.approve', $magasin);
+        $approuve = $statut === self::SOUMIS && self::droits()->peut($acteurId, 'daily_report.approve', $magasin);
 
         return [
             'modifier' => $statut !== self::VALIDE && self::peutModifier($acteurId, $rapport),
-            'soumettre' => $statut === self::BROUILLON && Droits::peut($acteurId, 'daily_report.submit', $magasin),
+            'soumettre' => $statut === self::BROUILLON && self::droits()->peut($acteurId, 'daily_report.submit', $magasin),
             'valider' => $approuve,
             'renvoyer' => $approuve,
-            'supprimer' => Droits::peut($acteurId, 'daily_report.delete', $magasin),
+            'supprimer' => self::droits()->peut($acteurId, 'daily_report.delete', $magasin),
         ];
     }
 
@@ -178,7 +179,7 @@ final class Rapports
     public static function creer(int $acteurId, int $storeId, array $donnees, ?CarbonImmutable $maintenant = null): int
     {
         // Droit d'abord : un magasin hors périmètre n'apprend rien (ni existence, ni fuseau).
-        if (! Droits::peut($acteurId, 'daily_report.create', $storeId)) {
+        if (! self::droits()->peut($acteurId, 'daily_report.create', $storeId)) {
             throw new AuthorizationException(__('daily_report.error_forbidden'));
         }
 
@@ -207,7 +208,7 @@ final class Rapports
 
         $aujourdhui = ($maintenant ?? CarbonImmutable::now('UTC'))->setTimezone(new DateTimeZone($fuseau))->format('Y-m-d');
 
-        if ($date < $aujourdhui && ! Droits::peut($acteurId, 'daily_report.update', $storeId)) {
+        if ($date < $aujourdhui && ! self::droits()->peut($acteurId, 'daily_report.update', $storeId)) {
             throw ValidationException::withMessages(['report_date' => __('daily_report.error_past_date')]);
         }
 
@@ -297,7 +298,7 @@ final class Rapports
     {
         $rapport = self::ouvrir($acteurId, $id);
 
-        if (! Droits::peut($acteurId, 'daily_report.submit', (int) $rapport->store_id)) {
+        if (! self::droits()->peut($acteurId, 'daily_report.submit', (int) $rapport->store_id)) {
             throw new AuthorizationException(__('daily_report.error_forbidden'));
         }
 
@@ -311,7 +312,7 @@ final class Rapports
             }
 
             DB::afterCommit(fn () => self::notifier(
-                array_values(array_diff(Droits::detenteurs('daily_report.approve', (int) $rapport->store_id), [$acteurId])),
+                array_values(array_diff(Detenteurs::de('daily_report.approve', (int) $rapport->store_id), [$acteurId])),
                 'daily-report:soumission', 'daily_report.notif_submitted', $rapport,
             ));
         });
@@ -328,7 +329,7 @@ final class Rapports
     {
         $rapport = self::ouvrir($acteurId, $id);
 
-        if (! Droits::peut($acteurId, 'daily_report.approve', (int) $rapport->store_id)) {
+        if (! self::droits()->peut($acteurId, 'daily_report.approve', (int) $rapport->store_id)) {
             throw new AuthorizationException(__('daily_report.error_forbidden'));
         }
 
@@ -358,7 +359,7 @@ final class Rapports
     {
         $rapport = self::ouvrir($acteurId, $id);
 
-        if (! Droits::peut($acteurId, 'daily_report.approve', (int) $rapport->store_id)) {
+        if (! self::droits()->peut($acteurId, 'daily_report.approve', (int) $rapport->store_id)) {
             throw new AuthorizationException(__('daily_report.error_forbidden'));
         }
 
@@ -395,7 +396,7 @@ final class Rapports
     {
         $rapport = self::ouvrir($acteurId, $id);
 
-        if (! Droits::peut($acteurId, 'daily_report.delete', (int) $rapport->store_id)) {
+        if (! self::droits()->peut($acteurId, 'daily_report.delete', (int) $rapport->store_id)) {
             throw new AuthorizationException(__('daily_report.error_forbidden'));
         }
 
@@ -474,9 +475,15 @@ final class Rapports
         }
     }
 
+    /** Droits par magasin calculés par le noyau (contrat, révision 6). */
+    private static function droits(): DroitsMagasin
+    {
+        return app(DroitsMagasin::class);
+    }
+
     private static function peutLire(int $acteurId, object $rapport): bool
     {
-        return (int) $rapport->author_id === $acteurId || Droits::peut($acteurId, 'daily_report.view', (int) $rapport->store_id);
+        return (int) $rapport->author_id === $acteurId || self::droits()->peut($acteurId, 'daily_report.view', (int) $rapport->store_id);
     }
 
     /** `update` sur le magasin, ou l'auteur sur son brouillon (avec `create`). L'état « validé » est vérifié à part. */
@@ -484,8 +491,8 @@ final class Rapports
     {
         $magasin = (int) $rapport->store_id;
 
-        return Droits::peut($acteurId, 'daily_report.update', $magasin)
-            || ($rapport->status === self::BROUILLON && (int) $rapport->author_id === $acteurId && Droits::peut($acteurId, 'daily_report.create', $magasin));
+        return self::droits()->peut($acteurId, 'daily_report.update', $magasin)
+            || ($rapport->status === self::BROUILLON && (int) $rapport->author_id === $acteurId && self::droits()->peut($acteurId, 'daily_report.create', $magasin));
     }
 
     /**
@@ -499,8 +506,9 @@ final class Rapports
         $tous = false;
 
         foreach ($cles as $cle) {
-            $tous = $tous || Droits::global($acteurId, $cle);
-            $ids = [...$ids, ...Droits::magasins($acteurId, $cle)];
+            $perimetre = self::droits()->magasinsPour($acteurId, $cle);
+            $tous = $tous || $perimetre === null;
+            $ids = [...$ids, ...($perimetre ?? [])];
         }
 
         if (! $tous) {

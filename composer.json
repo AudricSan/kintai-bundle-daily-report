@@ -1,0 +1,27 @@
+{
+    "name": "kintai/bundle-daily-report",
+    "description": "Bundle officiel Kintai : rapports journaliers (brouillon, soumis, validé ; ventes fournies au noyau).",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Kintai\\Bundles\\DailyReport\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Kintai\\Bundles\\DailyReport\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

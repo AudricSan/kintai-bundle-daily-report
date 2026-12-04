@@ -15,6 +15,12 @@ final class FauxNotificateur implements Notificateur
 
     public bool $enPanne = false;
 
+    /** Vide la liste des envois (méthode plutôt qu'affectation directe : l'analyse ne fige pas la propriété à `[]`). */
+    public function oublier(): void
+    {
+        $this->envois = [];
+    }
+
     public function envoyer(array $destinataires, string $type, string $titre, array $params, string $chemin): int
     {
         if ($this->enPanne) {

@@ -9,6 +9,7 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Events\Dispatcher;
+use Illuminate\Foundation\Application;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Facade;
@@ -42,7 +43,7 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        $conteneur = new Container;
+        $conteneur = new Application(dirname(__DIR__));
         Container::setInstance($conteneur);
 
         $chargeur = new FileLoader(new Filesystem, dirname(__DIR__).'/lang');
@@ -121,6 +122,8 @@ abstract class TestCase extends BaseTestCase
     /**
      * Donne des permissions à l'utilisateur, sur un magasin (rôle limité) ou globalement (null) : dans le faux
      * `DroitsMagasin` / `DetenteursMagasin` (droits et recherche des approbateurs).
+     *
+     * @param  string|list<string>  $cles
      */
     protected function donner(int $userId, string|array $cles, ?int $storeId): void
     {

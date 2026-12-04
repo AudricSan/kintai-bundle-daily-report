@@ -41,13 +41,16 @@ final class VentesTest extends TestCase
         $id = $this->rapport(['status' => 'draft', 'report_date' => '2026-12-04']);
         $fournisseur = new FournisseurVentesRapports;
 
-        $this->assertSame([], $fournisseur->ventesDu(1, $this->jour('2026-12-04')));
+        $brouillon = $fournisseur->ventesDu(1, $this->jour('2026-12-04'));
+        $this->assertSame([], $brouillon);
 
         DB::table('daily_report_rapports')->where('id', $id)->update(['status' => 'submitted']);
-        $this->assertSame([], $fournisseur->ventesDu(1, $this->jour('2026-12-04')));
+        $soumis = $fournisseur->ventesDu(1, $this->jour('2026-12-04'));
+        $this->assertSame([], $soumis);
 
         DB::table('daily_report_rapports')->where('id', $id)->update(['status' => 'validated']);
-        $this->assertCount(1, $fournisseur->ventesDu(1, $this->jour('2026-12-04')));
+        $valide = $fournisseur->ventesDu(1, $this->jour('2026-12-04'));
+        $this->assertCount(1, $valide);
     }
 
     public function test_autre_magasin_autre_jour_ou_magasin_inconnu_donnent_une_liste_vide(): void

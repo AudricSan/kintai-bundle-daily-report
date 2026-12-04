@@ -371,6 +371,7 @@ final class RapportsTest extends TestCase
         $this->assertSame('daily-report:soumission', $envoi['type']);
         $this->assertEqualsCanonicalizing([4], $envoi['destinataires'], 'Alice a soumis (exclue), Dora est globale, Carl gère un autre magasin');
         $this->assertSame('/extensions/daily-report/'.$id, $envoi['chemin']);
+        $this->assertSame([['daily_report.approve', 1]], $this->droitsMagasin->recherches, 'les approbateurs sont cherchés par le contrat DetenteursMagasin');
     }
 
     public function test_la_validation_et_le_renvoi_previennent_l_auteur(): void

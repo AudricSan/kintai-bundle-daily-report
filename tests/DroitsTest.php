@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Kintai\Bundles\DailyReport\Tests;
 
-use Kintai\Bundles\DailyReport\Detenteurs;
+use Kintai\Contract\Droits\DetenteursMagasin;
 use Kintai\Contract\Droits\DroitsMagasin;
 
 /**
  * Le bundle lit ses droits dans le service `DroitsMagasin` du contrat (faux ici, même sémantique que le noyau) : rôle
  * global (toute l'organisation) ou limité à un magasin, jamais celui d'un autre. Les détenteurs d'une clé (notification des
- * approbateurs) restent lus dans les rôles du noyau.
+ * approbateurs) viennent du contrat `DetenteursMagasin`.
  */
 final class DroitsTest extends TestCase
 {
@@ -48,7 +48,7 @@ final class DroitsTest extends TestCase
         $this->donner(3, 'daily_report.approve', 2);
         $this->donner(4, 'daily_report.view', 1);
 
-        $this->assertSame([1, 2], Detenteurs::de('daily_report.approve', 1));
-        $this->assertSame([2, 3], Detenteurs::de('daily_report.approve', 2));
+        $this->assertSame([1, 2], app(DetenteursMagasin::class)->detenteurs('daily_report.approve', 1));
+        $this->assertSame([2, 3], app(DetenteursMagasin::class)->detenteurs('daily_report.approve', 2));
     }
 }

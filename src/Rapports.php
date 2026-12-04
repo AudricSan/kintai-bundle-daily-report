@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Kintai\Contract\Droits\DetenteursMagasin;
 use Kintai\Contract\Droits\DroitsMagasin;
 use Kintai\Contract\Notifications\Notificateur;
 use stdClass;
@@ -312,7 +313,7 @@ final class Rapports
             }
 
             DB::afterCommit(fn () => self::notifier(
-                array_values(array_diff(Detenteurs::de('daily_report.approve', (int) $rapport->store_id), [$acteurId])),
+                array_values(array_diff(app(DetenteursMagasin::class)->detenteurs('daily_report.approve', (int) $rapport->store_id), [$acteurId])),
                 'daily-report:soumission', 'daily_report.notif_submitted', $rapport,
             ));
         });
@@ -475,7 +476,7 @@ final class Rapports
         }
     }
 
-    /** Droits par magasin calculés par le noyau (contrat, révision 6). */
+    /** Droits par magasin calculés par le noyau (contrat, révision 7). */
     private static function droits(): DroitsMagasin
     {
         return app(DroitsMagasin::class);
